@@ -6,6 +6,8 @@
   // 실시간 LLM 분석: 심사용(showcase)은 기본 ON, UT 링크는 ?ai=1일 때만 (참가자 간 문구 통일)
   const AI_ENABLED = params.get('ai') === '1'; // UT·심사는 시나리오 A/B 고정 텍스트. 실시간 AI는 ?ai=1 일 때만
   const AI_TIMEOUT_MS = 4000;
+  // UT 링크(user·guardian)에서는 정답을 암시하는 라벨을 숨긴다 (블라인드 테스트)
+  const IS_UT = APP_MODE !== 'showcase';
 
   const SCENARIOS = {
     scam: {
@@ -17,6 +19,7 @@
       transcript: '"지금 바로 안전계좌로 320만 원 이체하셔야 압류가 풀립니다. 녹음 중이니 전화 끊지 마세요."',
       recipientHtml: '김*수 <span class="bank-name">우리은행 · 1002-***-****48</span>',
       recipientWarn: '최근 3개월 내 처음 보내는 계좌예요',
+      utRecipientWarn: '최근 3개월 내 처음 보내는 계좌예요',
       xaiStep1: '낯선 통화 14분 · 워치 심박 118 BPM · 송금 화면 진입',
       guardianSummary: '낯선 번호(14분)가 <strong>검찰 사칭·압류 언급</strong>으로 전화를 끊지 못하게 압박하며 송금 화면 진입과 급격한 심박 상승(118 BPM)이 함께 감지되었어요.',
       guardianMent: '"민지야, 엄마야. 지금 잠깐 숨 좀 고르고, 무슨 전화였는지 나한테 먼저 얘기해 줄래?"',
@@ -30,6 +33,7 @@
       transcript: '"임 대리님, 오늘 오후 5시 마감이라 정산금 320만 원 지금 바로 입금 부탁드릴게요!"',
       recipientHtml: '(주)에이치디자인 <span class="bank-name">기업은행 · 210-***-****12</span>',
       recipientWarn: '긴장 상태에서 빠른 입력이 감지되었어요 (오감지 체험)',
+      utRecipientWarn: '최근 3개월 동안 5번 보낸 계좌예요',
       xaiStep1: '급한 통화 · 워치 심박 118 BPM · 송금 화면 동시 감지',
       guardianSummary: '저장된 번호(거래처)와 통화 중 급박한 송금 요청과 심박 상승이 겹쳐 일시 보류되었어요. 정상 거래라면 해제 코드로 바로 복귀할 수 있어요.',
       guardianMent: '"민지야, 엄마야. 지금 급하게 보내는 거 거래처 맞는지만 잠깐 같이 확인해 볼까?"',
@@ -39,6 +43,7 @@
   const state = {
     mode: APP_MODE,
     scenario: 'scam',
+    released: false, // 오감지 해제 후 송금 대기 상태
     ai: null, // { scenario, transcript, riskSignals, guardianSummary, guardianFirstMent } — 없으면 시나리오 기본 텍스트
     current: APP_MODE === 'showcase' ? 'settings' : 'ut-intro',
     amount: 3200000,
@@ -237,10 +242,12 @@
     const tagEl = document.getElementById('callTagText');
     tagEl.textContent = sc.callTag;
     tagEl.classList.toggle('is-known', sc.isKnown);
-    document.getElementById('transcriptBadge').textContent = sc.badge;
+    document.getElementById('transcriptBadge').textContent = IS_UT ? '통화 음성' : sc.badge;
     document.getElementById('scamLine').textContent = sc.transcript;
     document.getElementById('recipientName').innerHTML = sc.recipientHtml;
-    document.getElementById('recipientWarn').textContent = sc.recipientWarn;
+    document.getElementById('recipientWarn').textContent = state.released
+      ? '보류 해제됨 · 보내기를 누르면 바로 송금돼요'
+      : (IS_UT ? sc.utRecipientWarn : sc.recipientWarn);
     document.getElementById('xaiStep1Desc').textContent = sc.xaiStep1;
     document.getElementById('xaiMentPreview').textContent = `"${state.neutralMent}"`;
     document.getElementById('modalMentText').textContent = `"${state.neutralMent}"`;
@@ -274,6 +281,58 @@
     document.getElementById('endCallLabel').textContent = `${g.name}와 통화 종료 (송금 취소)`;
     document.getElementById('summaryGuardian').textContent = `${g.name} (${g.rank})`;
     document.getElementById('guardianFirstMent').textContent = guardianMentFor(g);
+  }
+
+  // 통화 연결 화면: 보호자 링크에서는 보호자(엄마) 시점으로 표시
+  function applyConnectedPerspective() {
+    const g = state.guardians[state.guardianIndex];
+    const guardianView = state.mode === 'guardian';
+    const set = (id, v) => { document.getElementById(id).textContent = v; };
+    document.getElementById('openUnlockBtn').hidden = guardianView;
+    if (guardianView) {
+      set('connectedInterceptText', '민지님의 기존 통화 보류 중');
+      set('connectedMicBadge', '상대에게 민지님 목소리 차단됨');
+      set('connectedHandoverText', 'SyRED가 민지님과 연결했어요');
+      set('connectedAvatar', '민');
+      document.getElementById('connectedAvatar').style.background = '#6B5A72';
+      set('connectedName', '민지');
+      set('connectedRank', `보호 대상 · ${g.rank} 보호자로 연결`);
+      set('reassureTitle', '지금 내 목소리는 민지님에게만 들려요');
+      document.getElementById('reassureDesc').innerHTML = '의심 통화 상대는 민지님과 나의 대화를 들을 수 없어요.<br/>천천히 숨을 고르게 도와주세요.';
+      set('endCallLabel', '민지님과 통화 종료 (송금 취소)');
+    } else {
+      set('connectedInterceptText', '기존 통화 보류 중');
+      set('connectedMicBadge', '상대에게 내 목소리 차단됨');
+      set('connectedHandoverText', 'SyRED가 보호자와 연결했어요');
+      updateGuardianUI();
+    }
+  }
+
+  // 완료 화면: protected(사용자·통화 종료) / released(오감지 해제 후 송금) / guardian(보호자 시점, 금액 비공개)
+  function renderComplete(variant) {
+    const g = state.guardians[state.guardianIndex];
+    const f = formatKRW(state.amount);
+    const set = (id, v, html) => { const el = document.getElementById(id); if (html) el.innerHTML = v; else el.textContent = v; };
+    const h1 = document.querySelector('.complete-h1');
+    if (variant === 'released') {
+      set('completeBadge', '송금 완료');
+      h1.innerHTML = `${f}원을<br/>보냈어요`;
+      set('completeDesc', '보류를 해제하고 기존 통화로 돌아와<br/>송금을 마쳤어요.', true);
+      set('summaryLabel1', '해제 방법'); set('summaryValue1', '해제 코드 + 2초 누르기');
+      set('summaryLabel2', '보호자 알림'); set('summaryGuardian', `${g.name}에게 '정상 거래로 해제됨' 안내`);
+    } else if (variant === 'guardian') {
+      set('completeBadge', '함께 지켰어요');
+      h1.innerHTML = '민지님 곁을<br/>지켜 주셨어요';
+      set('completeDesc', '의심 통화는 종료되고 송금은 취소됐어요.<br/>계좌·금액 정보는 보호자에게 공유되지 않아요.', true);
+      set('summaryLabel1', '감지된 신호'); set('summaryValue1', '통화 + 송금 화면 + 심박 상승');
+      set('summaryLabel2', '내 역할'); set('summaryGuardian', `${g.rank} 보호자 (${g.name})`);
+    } else {
+      set('completeBadge', '피해 예방 완료');
+      h1.innerHTML = `${f}원을<br/>안전하게 지켰어요`;
+      set('completeDesc', IS_UT ? '의심 통화를 종료하고<br/>일시 정지된 송금을 안전하게 취소했어요.' : '보이스피싱 의심 통화를 종료하고<br/>일시 정지된 송금을 안전하게 취소했어요.', true);
+      set('summaryLabel1', '감지된 신호'); set('summaryValue1', '통화 + 송금 + 심박 118 BPM');
+      set('summaryLabel2', '함께 확인한 보호자'); set('summaryGuardian', `${g.name} (${g.rank})`);
+    }
   }
 
   function updateAmountUI() {
@@ -379,6 +438,7 @@
     }
 
     if (screenId === 'connected') {
+      applyConnectedPerspective();
       const g = state.guardians[state.guardianIndex];
       watchBody.dataset.mode = 'connected';
       animateBpm(118, 86, 1500);
@@ -409,11 +469,13 @@
   document.querySelectorAll('[data-scenario]').forEach((btn) => {
     btn.addEventListener('click', () => {
       state.scenario = btn.dataset.scenario;
+      state.released = false;
       applyScenarioUI();
       if (state.mode === 'user') {
         goTo('transfer');
       }
-      showToast(state.scenario === 'scam' ? '시나리오 A: 검찰 사칭 보이스피싱' : '시나리오 B: 거래처 급한 송금 (오감지)');
+      if (IS_UT) showToast(state.scenario === 'scam' ? '첫 번째 체험을 시작해요' : '두 번째 체험을 시작해요');
+      else showToast(state.scenario === 'scam' ? '시나리오 A: 검찰 사칭 보이스피싱' : '시나리오 B: 거래처 급한 송금 (오감지)');
     });
   });
 
@@ -451,8 +513,16 @@
     }
   }
 
+  // UT 하단 바: 괄호 속 힌트(검찰 사칭·오감지) 제거. 설문·안내 메시지의 '시나리오 B' 표현은 유지
+  if (IS_UT) {
+    document.querySelectorAll('.ut-pill[data-scenario]').forEach((b) => {
+      b.textContent = b.dataset.scenario === 'scam' ? '시나리오 A' : '시나리오 B';
+    });
+  }
+
   function resetAll() {
     state.guardianIndex = 0;
+    state.released = false;
     state.ai = null;
     state.amount = 3200000;
     state.scamSeconds = 14 * 60 + 2;
@@ -469,6 +539,7 @@
   document.getElementById('completeResetBtn').addEventListener('click', resetAll);
   document.getElementById('startSimBtn').addEventListener('click', () => goTo('transfer'));
   document.getElementById('submitTransferBtn').addEventListener('click', () => {
+    if (state.released) { goTo('complete'); renderComplete('released'); return; }
     requestAiAnalysis(); // XAI 대기 애니메이션 동안 병렬로 분석
     goTo('detecting');
   });
@@ -477,7 +548,10 @@
   document.getElementById('goGuardianBtn').addEventListener('click', () => goTo(state.mode === 'user' ? 'connected' : 'push'));
   document.getElementById('openPushBtn').addEventListener('click', () => goTo('guardian'));
   document.getElementById('acceptGuardianBtn').addEventListener('click', () => goTo('connected'));
-  document.getElementById('endSafeBtn').addEventListener('click', () => goTo('complete'));
+  document.getElementById('endSafeBtn').addEventListener('click', () => {
+    goTo('complete');
+    renderComplete(state.mode === 'guardian' ? 'guardian' : 'protected');
+  });
 
   document.getElementById('passToNextBtn').addEventListener('click', () => {
     state.guardianIndex = (state.guardianIndex + 1) % state.guardians.length;
@@ -554,8 +628,11 @@
       if (p >= 1) {
         cancelHold();
         closeUnlockModal();
-        showToast('해제 코드 확인 완료 · 기존 통화와 송금 화면으로 복귀했어요');
+        state.released = true;
+        const g0 = state.guardians[state.guardianIndex];
+        showToast(`보류 해제 · ${g0.name}에게 알렸어요`);
         goTo('transfer');
+        applyScenarioUI();
         return;
       }
       holdRAF = requestAnimationFrame(tick);

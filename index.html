@@ -454,14 +454,14 @@
                 <div class="ai-intercept-bar">
                   <div class="ai-intercept-left">
                     <span class="wave-mini is-light"><i></i><i></i><i></i></span>
-                    <span>기존 통화 보류 중</span>
+                    <span id="connectedInterceptText">기존 통화 보류 중</span>
                   </div>
-                  <span class="mic-blocked-badge">상대에게 내 목소리 차단됨</span>
+                  <span class="mic-blocked-badge" id="connectedMicBadge">상대에게 내 목소리 차단됨</span>
                 </div>
 
                 <div class="handover-pill">
                   <span class="pulse-red-dot"></span>
-                  SyRED가 보호자와 연결했어요
+                  <span id="connectedHandoverText">SyRED가 보호자와 연결했어요</span>
                 </div>
 
                 <div class="caller-hero">
@@ -515,19 +515,19 @@
             <div class="screen" id="screen-complete">
               <div class="complete-wrap">
                 <div class="safe-check-circle">✓</div>
-                <div class="complete-badge">피해 예방 완료</div>
+                <div class="complete-badge" id="completeBadge">피해 예방 완료</div>
                 <h1 class="complete-h1">3,200,000원을<br/>안전하게 지켰어요</h1>
-                <p class="complete-desc">
+                <p class="complete-desc" id="completeDesc">
                   보이스피싱 의심 통화를 종료하고<br/>일시 정지된 송금을 안전하게 취소했어요.
                 </p>
 
                 <div class="summary-card">
                   <div class="summary-row">
-                    <span>감지된 신호</span>
-                    <strong>통화 + 송금 + 심박 118 BPM</strong>
+                    <span id="summaryLabel1">감지된 신호</span>
+                    <strong id="summaryValue1">통화 + 송금 + 심박 118 BPM</strong>
                   </div>
                   <div class="summary-row">
-                    <span>함께 확인한 보호자</span>
+                    <span id="summaryLabel2">함께 확인한 보호자</span>
                     <strong id="summaryGuardian">엄마 (1순위)</strong>
                   </div>
                   <div class="summary-row">
