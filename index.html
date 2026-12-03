@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SyRED — AI 보이스피싱 개입 프로토타입</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='16' fill='%23F25461'/><rect x='11' y='9' width='3.5' height='14' rx='1.75' fill='white'/><rect x='17.5' y='9' width='3.5' height='14' rx='1.75' fill='white'/></svg>" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body data-mode="showcase">
+  <div class="stage">
+    <!-- Top Bar (Visible only in Showcase Mode) -->
+    <header class="showcase-header">
+      <div class="brand-lockup">
+        <span class="brand-wordmark">SyRE<span class="brand-d">D</span></span>
+        <span class="brand-badge">Showcase</span>
+      </div>
+
+      <nav class="state-stepper" aria-label="프로토타입 단계 이동">
+        <button class="step-pill is-active" data-goto="settings"><span class="step-num">0</span><span>보호 규칙</span></button>
+        <button class="step-pill" data-goto="transfer"><span class="step-num">1</span><span>통화 중 송금</span></button>
+        <button class="step-pill" data-goto="detecting"><span class="step-num">2</span><span>XAI 보류</span></button>
+        <button class="step-pill" data-goto="push"><span class="step-num">3</span><span>보호자 알림</span></button>
+        <button class="step-pill" data-goto="guardian"><span class="step-num">4</span><span>보호자 브리핑</span></button>
+        <button class="step-pill" data-goto="connected"><span class="step-num">5</span><span>분리 통화</span></button>
+      </nav>
+
+      <div class="header-actions">
+        <div class="scenario-switch" role="group" aria-label="시나리오 선택">
+          <button type="button" class="scen-btn is-active" data-scenario="scam">A. 검찰 사칭</button>
+          <button type="button" class="scen-btn" data-scenario="false_positive">B. 거래처 오감지</button>
+        </div>
+        <button id="resetDemoBtn" class="ghost-btn" type="button">초기화</button>
+      </div>
+    </header>
+
+    <!-- Mode Switcher Bar (Showcase Only: Quick Links for UT Participants) -->
+    <div class="mode-bar">
+      <span class="mode-bar-label">실험 모드 링크:</span>
+      <a class="mode-link is-current" href="?mode=showcase">심사용 (Showcase)</a>
+      <a class="mode-link" href="?mode=user">UT 사용자용 (?mode=user)</a>
+      <a class="mode-link" href="?mode=guardian">UT 보호자용 (?mode=guardian)</a>
+    </div>
+
+    <!-- Main Showcase Grid -->
+    <main class="showcase-grid">
+      <!-- Left: Apple Watch Companion + Design Spec Card (Hidden in Blind UT Modes) -->
+      <aside class="companion-column">
+        <div class="watch-showcase">
+          <div class="watch-label">Wearable Companion · 3중 교차 감지</div>
+          <div class="watch-body" id="watchBody" data-mode="idle">
+            <div class="watch-crown"></div>
+            <div class="watch-button"></div>
+            <div class="watch-screen">
+              <div class="watch-ring"></div>
+              <div class="watch-time" id="watchTime">14:32</div>
+              <div class="watch-ecg">
+                <svg viewBox="0 0 120 32" class="ecg-svg" aria-hidden="true">
+                  <path class="ecg-path" d="M0,16 L24,16 L30,16 L35,6 L41,28 L47,4 L53,22 L58,16 L84,16 L90,10 L95,24 L100,16 L120,16" />
+                </svg>
+              </div>
+              <div class="watch-bpm">
+                <span class="bpm-dot"></span>
+                <span id="watchBpmValue">74</span>
+                <span class="bpm-unit">BPM</span>
+              </div>
+              <div class="watch-status" id="watchStatus">평소 심박 범위</div>
+              <div class="watch-sub" id="watchSub">통화 대기 중</div>
+            </div>
+          </div>
+        </div>
+
+        <section class="spec-card" id="specCard">
+          <div class="spec-header">
+            <span class="spec-tag" id="specTag">STATE 0 · 사전 설정</span>
+            <span class="spec-timing" id="specTiming">율리시스 계약</span>
+          </div>
+          <h2 class="spec-title" id="specTitle">평온할 때 보호자와 개입 조건을 정해요</h2>
+          <p class="spec-desc" id="specDesc">
+            일반 통화는 저장하지 않고 종료 즉시 폐기합니다. 통화·송금·생체신호 3조건이 동시에 겹칠 때만 개입해 오탐지를 구조적으로 차단합니다.
+          </p>
+          <div class="spec-meta">
+            <div class="meta-row">
+              <span class="meta-key">전환 모션</span>
+              <span class="meta-val" id="specMotion">Slide-in 340ms · ease-out</span>
+            </div>
+            <div class="meta-row">
+              <span class="meta-key">설계 의도</span>
+              <span class="meta-val" id="specIntent">사전 동의 + Privacy-by-Design</span>
+            </div>
+          </div>
+        </section>
+      </aside>
+
+      <!-- Center: Mobile Phone Frame -->
+      <section class="phone-column">
+        <div class="phone-frame" id="phoneFrame" data-theme="light">
+          <!-- iOS Status Bar -->
+          <div class="ios-statusbar">
+            <span class="status-time">9:41</span>
+            <div class="dynamic-island" id="dynamicIsland">
+              <span class="island-dot"></span>
+              <span class="island-text" id="islandText"></span>
+            </div>
+            <div class="status-icons" aria-hidden="true">
+              <svg width="16" height="11" viewBox="0 0 16 11" fill="currentColor">
+                <rect x="0" y="7" width="2.6" height="4" rx="0.8"/>
+                <rect x="4.2" y="5" width="2.6" height="6" rx="0.8"/>
+                <rect x="8.4" y="2.5" width="2.6" height="8.5" rx="0.8"/>
+                <rect x="12.6" y="0" width="2.6" height="11" rx="0.8"/>
+              </svg>
+              <div class="battery-icon"><span></span></div>
+            </div>
+          </div>
+
+          <!-- Screen Viewport -->
+          <div class="screen-viewport">
+
+            <!-- ================= SCREEN UT-INTRO: BLIND UT ONBOARDING ================= -->
+            <div class="screen" id="screen-ut-intro">
+              <div class="ut-intro-wrap">
+                <div class="ut-intro-badge" id="utIntroBadge">사용자 테스트 안내 · 약 3분</div>
+                <h1 class="ut-intro-h1" id="utIntroTitle">잠깐만 상황을<br/>상상해 주세요</h1>
+                <p class="ut-intro-lead" id="utIntroLead">
+                  새로운 금융 안전 기능 시안을 테스트하고 있어요. 정답은 없고, 화면을 보며 드는 솔직한 생각을 말씀해 주시면 됩니다.
+                </p>
+
+                <div class="ut-role-card">
+                  <div class="ut-card-label">당신의 역할과 상황</div>
+                  <p class="ut-role-text" id="utIntroRole">
+                    지금 <strong>무선 이어폰으로 통화하면서 송금</strong>하려는 상황입니다. 화면에 뜨는 안내를 보고 평소처럼 행동해 주세요.
+                  </p>
+                </div>
+
+                <div class="ut-ask-card">
+                  <div class="ut-card-label">체험하면서 이런 걸 말해 주세요</div>
+                  <ul class="ut-ask-list" id="utIntroAsks">
+                    <li>화면이 바뀔 때 <strong>가장 먼저 든 느낌</strong> (놀람 · 안심 · 답답함)</li>
+                    <li><strong>헷갈리거나 잘 안 보이는</strong> 문구·버튼</li>
+                    <li>실제 상황이라면 <strong>내가 어떻게 행동했을지</strong></li>
+                  </ul>
+                </div>
+
+                <div class="ut-intro-cta">
+                  <button class="primary-btn" id="startUtBtn" type="button">
+                    상황 이해했어요 · 체험 시작하기 →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 0: SETTINGS (율리시스 계약) ================= -->
+            <div class="screen is-active" id="screen-settings">
+              <div class="app-scroll">
+                <div class="syred-topbar">
+                  <span class="syred-mini-logo">SyRED<span class="dot">·</span></span>
+                  <span class="role-chip">사용자 설정</span>
+                </div>
+
+                <h1 class="screen-h1">내 보호자</h1>
+                <p class="screen-sub">보이스피싱이 의심되면, 1~3순위 순서대로 바로 연결돼요</p>
+
+                <div class="card-group">
+                  <div class="guardian-row">
+                    <span class="rank-badge is-primary">1순위</span>
+                    <div class="avatar-circle is-navy">엄</div>
+                    <div class="guardian-info">
+                      <div class="guardian-name">엄마</div>
+                      <div class="guardian-phone">가족 · 010-****-2241</div>
+                    </div>
+                    <span class="status-accepted">수락함</span>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="guardian-row">
+                    <span class="rank-badge">2순위</span>
+                    <div class="avatar-circle is-olive">지</div>
+                    <div class="guardian-info">
+                      <div class="guardian-name">지원이</div>
+                      <div class="guardian-phone">친구 · 010-****-8873</div>
+                    </div>
+                    <span class="status-accepted">수락함</span>
+                  </div>
+                  <div class="divider"></div>
+                  <div class="guardian-row">
+                    <span class="rank-badge">3순위</span>
+                    <div class="avatar-circle is-slate">아</div>
+                    <div class="guardian-info">
+                      <div class="guardian-name">아빠</div>
+                      <div class="guardian-phone">가족 · 010-****-5104</div>
+                    </div>
+                    <span class="status-accepted">수락함</span>
+                  </div>
+                </div>
+
+                <div class="section-caption">위험이 감지되면</div>
+                <div class="card-group">
+                  <label class="toggle-row">
+                    <div class="toggle-copy">
+                      <div class="toggle-title">보호자와 자동 연결</div>
+                      <div class="toggle-desc">기본 · 통화를 보류하고 1순위부터 연결해요</div>
+                    </div>
+                    <input type="checkbox" class="ios-switch" checked />
+                  </label>
+                  <div class="divider"></div>
+                  <label class="toggle-row">
+                    <div class="toggle-copy">
+                      <div class="toggle-title">송금 잠시 멈추기 <span class="rec-tag">권장</span></div>
+                      <div class="toggle-desc">보호자와 연결될 때까지 송금을 유예해요</div>
+                    </div>
+                    <input type="checkbox" class="ios-switch" checked />
+                  </label>
+                  <div class="divider"></div>
+                  <div class="toggle-row">
+                    <div class="toggle-copy">
+                      <div class="toggle-title">오감지 해제 코드</div>
+                      <div class="toggle-desc">정상 통화일 때 바로 복귀해요 (코드: 2486)</div>
+                    </div>
+                    <span class="row-value">설정됨 ›</span>
+                  </div>
+                </div>
+
+                <div class="section-caption">보류 중 상대방 안내 멘트 (오감지 배려)</div>
+                <div class="card-group">
+                  <div class="ment-picker" id="mentPicker">
+                    <button type="button" class="ment-chip is-selected" data-ment="잠시 통화 연결이 불안정합니다.">"잠시 통화 연결이 불안정합니다."</button>
+                    <button type="button" class="ment-chip" data-ment="잠시 통화가 보류되었습니다. 곧 다시 연결됩니다.">"잠시 통화가 보류되었습니다."</button>
+                  </div>
+                </div>
+
+                <!-- Privacy-by-Design Banner -->
+                <div class="privacy-banner">
+                  <span class="privacy-icon">🔒</span>
+                  <div class="privacy-copy">
+                    <strong>일반 통화는 저장하지 않아요</strong>
+                    <span>평소에는 백그라운드에서만 감지하며, 위험이 없는 대화는 통화 종료 즉시 완전히 삭제됩니다.</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sticky-cta">
+                <button class="primary-btn" id="startSimBtn" type="button">
+                  통화 중 송금 상황 시작하기 →
+                </button>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 1: BANKING TRANSFER ================= -->
+            <div class="screen" id="screen-transfer">
+              <div class="call-banner">
+                <div class="call-banner-left">
+                  <span class="pulse-red-dot"></span>
+                  <span class="call-number" id="callNumberText">02-3480-****</span>
+                  <span class="call-tag" id="callTagText">저장되지 않은 번호</span>
+                </div>
+                <span class="call-timer" id="scamCallTimer">14:02</span>
+              </div>
+
+              <div class="earphone-hint">
+                <span>🎧 무선 이어폰 통화 중 · 화면 응시 상태</span>
+              </div>
+
+              <div class="scam-transcript">
+                <span class="transcript-badge" id="transcriptBadge">상대방 음성</span>
+                <p id="scamLine">"지금 바로 안전계좌로 320만 원 이체하셔야 압류가 풀립니다. 녹음 중이니 전화 끊지 마세요."</p>
+              </div>
+
+              <div class="bank-content">
+                <div class="bank-header">
+                  <button class="back-icon-btn" data-goto="settings" aria-label="뒤로">‹</button>
+                  <span class="bank-title">이체</span>
+                  <span class="bank-shield-pill">SyRED 3중 감지</span>
+                </div>
+
+                <div class="recipient-card">
+                  <div class="recipient-label">받는 분</div>
+                  <div class="recipient-name" id="recipientName">김*수 <span class="bank-name">우리은행 · 1002-***-****48</span></div>
+                  <div class="recipient-warn" id="recipientWarn">최근 3개월 내 처음 보내는 계좌예요</div>
+                </div>
+
+                <div class="amount-box">
+                  <div class="amount-label">보낼 금액</div>
+                  <div class="amount-display">
+                    <span id="transferAmountText">3,200,000</span><span class="amount-won">원</span>
+                  </div>
+                  <div class="balance-text">내 입출금통장 잔액 4,850,000원</div>
+                  <div class="quick-amounts">
+                    <button type="button" class="quick-chip" data-add="100000">+10만</button>
+                    <button type="button" class="quick-chip" data-add="500000">+50만</button>
+                    <button type="button" class="quick-chip" data-add="1000000">+100만</button>
+                    <button type="button" class="quick-chip" data-reset="3200000">320만</button>
+                  </div>
+                </div>
+
+                <div class="watch-inline-toast" id="watchInlineToast">
+                  <div class="toast-ecg-icon">♥</div>
+                  <div class="toast-copy">
+                    <div class="toast-title">평소와 다른 심박 변화 (118 BPM)</div>
+                    <div class="toast-sub">통화 + 송금 화면 + 생체신호 3조건 동시 감지</div>
+                  </div>
+                </div>
+              </div>
+
+              <div class="sticky-cta">
+                <button class="bank-submit-btn" id="submitTransferBtn" type="button">
+                  <span id="submitBtnLabel">3,200,000원 보내기</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 2: XAI HOLD & WAITING ================= -->
+            <div class="screen" id="screen-detecting">
+              <div class="detect-backdrop">
+                <!-- Earphone Audio Isolation Pill -->
+                <div class="xai-top-pill">
+                  <span class="wave-mini"><i></i><i></i><i></i></span>
+                  <span>통화 보류 중 · 내 목소리 차단됨</span>
+                </div>
+
+                <div class="pause-emblem">
+                  <div class="pause-ripple r1"></div>
+                  <div class="pause-ripple r2"></div>
+                  <div class="pause-circle">
+                    <span class="pause-bars"><i></i><i></i></span>
+                  </div>
+                </div>
+
+                <h2 class="detect-title">송금을 잠시 멈췄어요</h2>
+                <p class="detect-sub">
+                  위험 신호가 겹쳐 통화를 끊지 않고 보류했어요.<br/>
+                  <strong>1순위 보호자(엄마)</strong>와 연결 중이니 안심하세요.
+                </p>
+
+                <!-- XAI Transparent Process Card -->
+                <div class="xai-card">
+                  <div class="xai-card-header">
+                    <span class="xai-badge">왜 멈췄나요? (실시간 처리 과정)</span>
+                    <span class="xai-progress-pct" id="xaiPct">0%</span>
+                  </div>
+
+                  <div class="xai-steps">
+                    <div class="xai-step" id="xaiStep1">
+                      <span class="xai-step-icon">1</span>
+                      <div class="xai-step-text">
+                        <strong>3중 위험 신호 교차 감지</strong>
+                        <span id="xaiStep1Desc">통화 14분 · 워치 심박 118 BPM · 송금 화면 진입</span>
+                      </div>
+                    </div>
+                    <div class="xai-step" id="xaiStep2">
+                      <span class="xai-step-icon">2</span>
+                      <div class="xai-step-text">
+                        <strong>상대방에게 중립 보류 멘트 안내 중</strong>
+                        <span id="xaiMentPreview">"잠시 통화 연결이 불안정합니다."</span>
+                      </div>
+                    </div>
+                    <div class="xai-step" id="xaiStep3">
+                      <span class="xai-step-icon">3</span>
+                      <div class="xai-step-text">
+                        <strong>엄마(1순위)에게 최소 브리핑 전송</strong>
+                        <span>계좌·금액은 숨기고, 일반 통화는 저장하지 않아요</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="detect-actions">
+                  <button class="primary-btn" id="goGuardianBtn" type="button">
+                    보호자 연결 수락 보기 →
+                  </button>
+                  <button class="subtle-dark-btn" id="openUnlockFromHoldBtn" type="button">
+                    정상 통화예요 · 해제 코드로 바로 돌아가기 ›
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 3: GUARDIAN PUSH NOTIFICATION (Lock Screen) ================= -->
+            <div class="screen" id="screen-push">
+              <div class="lockscreen-wrap">
+                <div class="lock-date">12월 3일 목요일</div>
+                <div class="lock-clock">14:32</div>
+                <div class="lock-owner-chip" id="lockOwnerChip">엄마 휴대폰 · 잠금화면</div>
+
+                <button type="button" class="push-notif-card" id="openPushBtn">
+                  <div class="push-top">
+                    <span class="push-app"><i class="push-dot"></i> SyRED · 긴급 보호자 요청</span>
+                    <span class="push-time">지금</span>
+                  </div>
+                  <div class="push-title">지금 민지님 곁에 있어 주세요</div>
+                  <div class="push-body">
+                    보이스피싱 의심 통화 중 송금 화면이 감지되어 통화를 보류했어요. 눌러서 상황을 확인하고 바로 연결해 주세요.
+                  </div>
+                  <div class="push-cta-hint">탭하여 브리핑 확인 →</div>
+                </button>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 4: GUARDIAN BRIEFING ================= -->
+            <div class="screen" id="screen-guardian">
+              <div class="guardian-screen-wrap">
+                <div class="guardian-topbar">
+                  <span class="guardian-alert-pill">
+                    <span class="pulse-red-dot"></span>
+                    SyRED · <span id="guardianRankLabel">1순위 보호자 요청</span>
+                  </span>
+                  <span class="role-chip is-guardian" id="guardianRoleChip">엄마 휴대폰</span>
+                </div>
+
+                <h1 class="guardian-h1">지금 민지님 곁에 있어 주세요</h1>
+                <p class="guardian-lead">
+                  연결하면 민지님과 둘만 통화할 수 있어요. 기존 통화는 보류 중입니다.
+                </p>
+
+                <!-- 1. AI Call Summary -->
+                <div class="briefing-card">
+                  <div class="briefing-label-row">
+                    <span class="briefing-label">① AI 통화 요약</span>
+                    <span class="privacy-mini">계좌·금액 비공개</span>
+                  </div>
+                  <p class="ai-summary-text" id="guardianAiSummary">
+                    낯선 번호(14분)가 <strong>검찰 사칭·압류 언급</strong>으로 전화를 끊지 못하게 압박하며 송금 화면 진입과 급격한 심박 상승(118 BPM)이 함께 감지되었어요.
+                  </p>
+                </div>
+
+                <!-- 2. First Reassurance Script Guide -->
+                <div class="script-guide-card">
+                  <div class="script-label">② 이렇게 첫 마디를 건네 보세요</div>
+                  <p class="script-quote" id="guardianFirstMent">
+                    "민지야, 엄마야. 지금 잠깐 숨 좀 고르고, 무슨 전화였는지 나한테 먼저 얘기해 줄래?"
+                  </p>
+                </div>
+
+                <!-- 3. Public Institution Principle -->
+                <div class="principle-box">
+                  <strong>💡 꼭 전해 주세요</strong>
+                  <span>공공기관은 전화로 송금을 요구하지 않아요. 일단 멈추고 공식 번호로 다시 확인하면 됩니다.</span>
+                </div>
+
+                <div class="guardian-cta-stack">
+                  <button class="primary-btn is-large" id="acceptGuardianBtn" type="button">
+                    지금 연결
+                  </button>
+                  <button class="text-secondary-btn" id="passToNextBtn" type="button">
+                    받을 수 없어요 · 2순위(지원이)에게 넘기기
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 5: SEPARATED CALL ================= -->
+            <div class="screen" id="screen-connected">
+              <div class="call-dark-wrap">
+                <div class="ai-intercept-bar">
+                  <div class="ai-intercept-left">
+                    <span class="wave-mini is-light"><i></i><i></i><i></i></span>
+                    <span>기존 통화 보류 중</span>
+                  </div>
+                  <span class="mic-blocked-badge">상대에게 내 목소리 차단됨</span>
+                </div>
+
+                <div class="handover-pill">
+                  <span class="pulse-red-dot"></span>
+                  SyRED가 보호자와 연결했어요
+                </div>
+
+                <div class="caller-hero">
+                  <div class="caller-halo">
+                    <div class="caller-avatar" id="connectedAvatar">엄</div>
+                  </div>
+                  <div class="caller-name" id="connectedName">엄마</div>
+                  <div class="caller-meta">
+                    <span id="connectedRank">1순위 보호자</span> · 통화 중 <span id="guardianCallTimer">00:01</span>
+                  </div>
+
+                  <div class="voice-bars" aria-hidden="true">
+                    <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
+                  </div>
+
+                  <p class="reassure-title" id="reassureTitle">지금 내 목소리는 엄마에게만 들려요</p>
+                  <p class="reassure-desc" id="reassureDesc">
+                    기존 통화는 중립 멘트로 보류 중이에요.<br/>
+                    엄마와의 대화는 기존 상대에게 들리지 않아요.
+                  </p>
+                </div>
+
+                <div class="call-controls">
+                  <button class="ctrl-btn" type="button" data-toggle-ctrl>
+                    <span class="ctrl-circle">🔇</span>
+                    <span>음소거</span>
+                  </button>
+                  <button class="ctrl-btn is-on" type="button" data-toggle-ctrl>
+                    <span class="ctrl-circle">🔊</span>
+                    <span>스피커</span>
+                  </button>
+                  <button class="ctrl-btn" type="button" data-toggle-ctrl>
+                    <span class="ctrl-circle">⌨️</span>
+                    <span>키패드</span>
+                  </button>
+                </div>
+
+                <div class="call-bottom-actions">
+                  <button class="end-call-btn" id="endSafeBtn" type="button" aria-label="통화 종료 및 송금 취소">
+                    <span>✕</span>
+                  </button>
+                  <div class="end-call-label" id="endCallLabel">엄마와 통화 종료 (송금 취소)</div>
+                  <button class="return-call-btn" id="openUnlockBtn" type="button">
+                    정상 통화예요 · 기존 통화 다시 받기 ›
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= SCREEN 6: SAFE COMPLETE ================= -->
+            <div class="screen" id="screen-complete">
+              <div class="complete-wrap">
+                <div class="safe-check-circle">✓</div>
+                <div class="complete-badge">피해 예방 완료</div>
+                <h1 class="complete-h1">3,200,000원을<br/>안전하게 지켰어요</h1>
+                <p class="complete-desc">
+                  보이스피싱 의심 통화를 종료하고<br/>일시 정지된 송금을 안전하게 취소했어요.
+                </p>
+
+                <div class="summary-card">
+                  <div class="summary-row">
+                    <span>감지된 신호</span>
+                    <strong>통화 + 송금 + 심박 118 BPM</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>함께 확인한 보호자</span>
+                    <strong id="summaryGuardian">엄마 (1순위)</strong>
+                  </div>
+                  <div class="summary-row">
+                    <span>통화 데이터 처리</span>
+                    <strong>종료 즉시 안전 삭제됨</strong>
+                  </div>
+                </div>
+
+                <div class="sticky-cta">
+                  <button class="primary-btn" id="completeResetBtn" type="button">
+                    처음으로 돌아가기
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- ================= MODAL: UNLOCK CODE + HOLD TO CONFIRM ================= -->
+            <div class="modal-overlay" id="unlockModal" aria-hidden="true">
+              <div class="modal-sheet">
+                <div class="modal-handle"></div>
+                <div class="modal-tag">오감지 해제 · User Agency</div>
+                <h3 class="modal-title">기존 통화로 돌아갈까요?</h3>
+                <p class="modal-desc">
+                  상대방에게는 <strong id="modalMentText">"잠시 통화 연결이 불안정합니다."</strong>라고 안내되어 있어요.<br/>
+                  해제 코드(<strong>2486</strong>)를 입력하고 2초간 꾹 누르면 바로 복귀합니다.
+                </p>
+
+                <div class="code-input-row">
+                  <input type="password" inputmode="numeric" maxlength="4" id="unlockCodeInput" placeholder="해제 코드 4자리 (2486)" />
+                  <button type="button" class="autofill-btn" id="autofillCodeBtn">2486 입력</button>
+                </div>
+                <div class="code-feedback" id="codeFeedback"></div>
+
+                <button type="button" class="hold-btn" id="holdConfirmBtn" disabled>
+                  <svg class="hold-ring-svg" viewBox="0 0 36 36">
+                    <circle class="hold-ring-bg" cx="18" cy="18" r="15.5" />
+                    <circle class="hold-ring-fg" id="holdRingFg" cx="18" cy="18" r="15.5" />
+                  </svg>
+                  <span id="holdBtnLabel">코드를 먼저 입력해 주세요</span>
+                </button>
+
+                <button type="button" class="modal-cancel-btn" id="closeUnlockBtn">
+                  취소하고 보호자와 계속 확인하기
+                </button>
+              </div>
+            </div>
+
+          </div><!-- /.screen-viewport -->
+          <div class="ios-home-indicator"></div>
+        </div><!-- /.phone-frame -->
+
+        <!-- Minimal Researcher Control Bar (Only visible in UT User Mode) -->
+        <div class="ut-minimal-bar" id="utMinimalBar">
+          <button type="button" class="ut-pill is-active" data-scenario="scam">시나리오 A (검찰 사칭)</button>
+          <button type="button" class="ut-pill" data-scenario="false_positive">시나리오 B (거래처 오감지)</button>
+          <button type="button" class="ut-pill" id="utResetBtn">처음부터</button>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="global-toast" id="globalToast"></div>
+  <script src="./app.js"></script>
+</body>
+</html>
