@@ -461,7 +461,17 @@ body[data-mode="user"] .ut-minimal-bar {
   width: 100%; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
   border-radius: 18px; padding: 15px; backdrop-filter: blur(12px);
 }
-.xai-card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 13px; }
+.xai-card-header { display: flex; align-items: center; justify-content: space-between; cursor: pointer; list-style: none; }
+.xai-card-header::-webkit-details-marker { display: none; }
+.xai-card-header .xai-badge::after { content: ' ▾'; }
+.xai-card[open] .xai-card-header { margin-bottom: 13px; }
+.xai-card[open] .xai-card-header .xai-badge::after { content: ' ▴'; }
+.xai-card { padding: 12px 15px; }
+.money-safe-chip {
+  margin: 0 0 10px; padding: 6px 12px; border-radius: 999px;
+  background: rgba(18, 184, 134, 0.16); border: 1px solid rgba(18, 184, 134, 0.4);
+  color: #7EE7C2; font-size: 12.5px; font-weight: 700;
+}
 .xai-badge { font-size: 11px; font-weight: 700; color: #FF9EA7; }
 .xai-progress-pct { font-size: 12px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .xai-steps { display: flex; flex-direction: column; gap: 11px; }
@@ -474,6 +484,11 @@ body[data-mode="user"] .ut-minimal-bar {
 .xai-step-text span { font-size: 11px; color: rgba(255, 255, 255, 0.64); line-height: 1.4; }
 
 .detect-actions { width: 100%; margin-top: auto; display: flex; flex-direction: column; gap: 8px; }
+.outline-dark-btn {
+  width: 100%; height: 48px; border-radius: 14px; font-size: 14px; font-weight: 700;
+  color: #FFFFFF; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(255, 255, 255, 0.32);
+}
+.outline-dark-btn:active { transform: scale(0.98); }
 .subtle-dark-btn { width: 100%; padding: 10px; font-size: 12.5px; font-weight: 600; color: rgba(255, 255, 255, 0.72); }
 
 /* ==================== SCREEN 3: GUARDIAN LOCK SCREEN PUSH ==================== */
@@ -566,7 +581,12 @@ body[data-mode="user"] .ut-minimal-bar {
 .ctrl-circle { width: 52px; height: 52px; border-radius: 50%; background: rgba(255, 255, 255, 0.12); display: flex; align-items: center; justify-content: center; font-size: 19px; }
 .ctrl-btn.is-on .ctrl-circle { background: #FFFFFF; color: #191F28; }
 
-.call-bottom-actions { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+.call-bottom-actions { width: 100%; display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.cancel-send-btn {
+  width: 100%; height: 52px; border-radius: 14px; background: #E53945; color: #FFFFFF;
+  font-size: 14.5px; font-weight: 800; box-shadow: 0 10px 24px rgba(229, 57, 69, 0.35);
+}
+.cancel-send-btn:active { transform: scale(0.98); }
 .end-call-btn { width: 60px; height: 60px; border-radius: 50%; background: #E53945; color: #FFFFFF; font-size: 22px; font-weight: 700; display: flex; align-items: center; justify-content: center; box-shadow: 0 10px 24px rgba(229, 57, 69, 0.45); }
 .end-call-label { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.85); }
 .return-call-btn { padding: 6px 12px; font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, 0.62); }

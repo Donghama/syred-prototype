@@ -20,7 +20,8 @@
       recipientHtml: '김*수 <span class="bank-name">우리은행 · 1002-***-****48</span>',
       recipientWarn: '최근 3개월 내 처음 보내는 계좌예요',
       utRecipientWarn: '최근 3개월 내 처음 보내는 계좌예요',
-      xaiStep1: '낯선 통화 14분 · 워치 심박 118 BPM · 송금 화면 진입',
+      xaiStep1: '낯선 번호와 14분 통화 · 평소보다 빠른 심박 · 송금 화면',
+      holdSub: '위험 신호가 겹쳐 통화를 끊지 않고 보류했어요.<br/><strong>1순위 보호자({보호자})</strong>와 연결하고 있어요.',
       guardianSummary: '낯선 번호(14분)가 <strong>검찰 사칭·압류 언급</strong>으로 전화를 끊지 못하게 압박하며 송금 화면 진입과 급격한 심박 상승(118 BPM)이 함께 감지되었어요.',
       guardianMent: '"민지야, 엄마야. 지금 잠깐 숨 좀 고르고, 무슨 전화였는지 나한테 먼저 얘기해 줄래?"',
     },
@@ -34,7 +35,9 @@
       recipientHtml: '(주)에이치디자인 <span class="bank-name">기업은행 · 210-***-****12</span>',
       recipientWarn: '긴장 상태에서 빠른 입력이 감지되었어요 (오감지 체험)',
       utRecipientWarn: '최근 3개월 동안 5번 보낸 계좌예요',
-      xaiStep1: '급한 통화 · 워치 심박 118 BPM · 송금 화면 동시 감지',
+      xaiStep1: '저장된 거래처와 통화 · 평소보다 빠른 심박 · 급한 송금 요청',
+      // (b) 화면만 차등: 개입은 A와 같고, 이유를 맨 위에 + 해제를 주 버튼으로
+      holdSub: '<strong>자주 보낸 계좌</strong>지만, 급한 송금 요청과<br/>빨라진 심박이 겹쳐 잠시 확인하고 있어요.<br/>평소 거래가 맞다면 바로 해제할 수 있어요.',
       guardianSummary: '저장된 번호(거래처)와 통화 중 급박한 송금 요청과 심박 상승이 겹쳐 일시 보류되었어요. 정상 거래라면 해제 코드로 바로 복귀할 수 있어요.',
       guardianMent: '"민지야, 엄마야. 지금 급하게 보내는 거 거래처 맞는지만 잠깐 같이 확인해 볼까?"',
     },
@@ -82,7 +85,7 @@
       title: '기다리는 몇 초를 안심의 순간으로',
       desc: '제1저자 XAI 로딩 논문 원리를 적용해 단순 경고 대신 보류 이유·중립 멘트·보호자 연결 과정을 투명하게 설명합니다.',
       motion: 'Dark Ambient 420ms + Stagger 650ms',
-      intent: '패닉 완화 및 오감지 시 해제 코드 복귀 지원',
+      intent: 'A: 보호자 연결 우선 · B(자주 보낸 계좌): 이유 먼저 + 해제 주 버튼',
     },
     push: {
       tag: 'STATE 3 · 보호자 알림',
@@ -236,6 +239,23 @@
     }
   }
 
+  // 보류 화면: A(낯선 번호)는 보호자 연결이 주 버튼, B(자주 보낸 계좌)는 이유를 먼저 보여주고 해제가 주 버튼
+  function applyHoldVariant(sc) {
+    const g = state.guardians[state.guardianIndex];
+    const isFp = sc.id === 'false_positive';
+    document.getElementById('detectSub').innerHTML = sc.holdSub.replace('{보호자}', g.name);
+    document.getElementById('moneySafeText').textContent = `${formatKRW(state.amount)}원은 아직 내 통장에 그대로 있어요`;
+    const guardianBtn = document.getElementById('goGuardianBtn');
+    const unlockBtn = document.getElementById('openUnlockFromHoldBtn');
+    guardianBtn.className = isFp ? 'outline-dark-btn' : 'primary-btn';
+    unlockBtn.className = isFp ? 'primary-btn' : 'outline-dark-btn';
+    guardianBtn.style.order = isFp ? '2' : '1';
+    unlockBtn.style.order = isFp ? '1' : '2';
+    guardianBtn.textContent = isFp ? `${g.name}와 같이 확인하기` : `${g.name}와 연결하기`;
+    unlockBtn.textContent = isFp ? '평소 거래가 맞아요 · 해제하기' : '정상 거래예요 · 해제하기';
+    document.getElementById('openUnlockBtn').textContent = '정상 거래예요 · 해제하고 송금 계속하기';
+  }
+
   function applyScenarioUI() {
     const sc = SCENARIOS[state.scenario];
     document.getElementById('callNumberText').textContent = sc.callNumber;
@@ -249,6 +269,7 @@
       ? '보류 해제됨 · 보내기를 누르면 바로 송금돼요'
       : (IS_UT ? sc.utRecipientWarn : sc.recipientWarn);
     document.getElementById('xaiStep1Desc').textContent = sc.xaiStep1;
+    applyHoldVariant(sc);
     document.getElementById('xaiMentPreview').textContent = `"${state.neutralMent}"`;
     document.getElementById('modalMentText').textContent = `"${state.neutralMent}"`;
     const ai = currentAi();
@@ -278,7 +299,7 @@
     document.getElementById('connectedRank').textContent = `${g.rank} 보호자`;
     document.getElementById('reassureTitle').textContent = `지금 내 목소리는 ${g.name}에게만 들려요`;
     document.getElementById('reassureDesc').innerHTML = `기존 통화는 중립 멘트로 보류 중이에요.<br/>${g.name}와의 대화는 기존 상대에게 들리지 않아요.`;
-    document.getElementById('endCallLabel').textContent = `${g.name}와 통화 종료 (송금 취소)`;
+    document.getElementById('endCallLabel').textContent = '송금 취소하고 의심 통화 끊기';
     document.getElementById('summaryGuardian').textContent = `${g.name} (${g.rank})`;
     document.getElementById('guardianFirstMent').textContent = guardianMentFor(g);
   }
@@ -299,7 +320,7 @@
       set('connectedRank', `보호 대상 · ${g.rank} 보호자로 연결`);
       set('reassureTitle', '지금 내 목소리는 민지님에게만 들려요');
       document.getElementById('reassureDesc').innerHTML = '의심 통화 상대는 민지님과 나의 대화를 들을 수 없어요.<br/>천천히 숨을 고르게 도와주세요.';
-      set('endCallLabel', '민지님과 통화 종료 (송금 취소)');
+      set('endCallLabel', '민지님과 통화 마치기');
     } else {
       set('connectedInterceptText', '기존 통화 보류 중');
       set('connectedMicBadge', '상대에게 내 목소리 차단됨');
@@ -326,11 +347,18 @@
       set('completeDesc', '의심 통화는 종료되고 송금은 취소됐어요.<br/>계좌·금액 정보는 보호자에게 공유되지 않아요.', true);
       set('summaryLabel1', '감지된 신호'); set('summaryValue1', '통화 + 송금 화면 + 심박 상승');
       set('summaryLabel2', '내 역할'); set('summaryGuardian', `${g.rank} 보호자 (${g.name})`);
+    } else if (state.scenario === 'false_positive') {
+      // B에서 사용자가 취소를 고른 경우: '피해 예방'이 아니라 중립적으로 마무리
+      set('completeBadge', '송금 취소됨');
+      h1.innerHTML = `${f}원은<br/>그대로 있어요`;
+      set('completeDesc', '이번 송금은 취소했어요.<br/>거래처와 확인한 뒤 다시 보내면 돼요.', true);
+      set('summaryLabel1', '멈춘 이유'); set('summaryValue1', '급한 송금 요청 + 심박 상승');
+      set('summaryLabel2', '함께 확인한 보호자'); set('summaryGuardian', `${g.name} (${g.rank})`);
     } else {
       set('completeBadge', '피해 예방 완료');
       h1.innerHTML = `${f}원을<br/>안전하게 지켰어요`;
       set('completeDesc', IS_UT ? '의심 통화를 종료하고<br/>일시 정지된 송금을 안전하게 취소했어요.' : '보이스피싱 의심 통화를 종료하고<br/>일시 정지된 송금을 안전하게 취소했어요.', true);
-      set('summaryLabel1', '감지된 신호'); set('summaryValue1', '통화 + 송금 + 심박 118 BPM');
+      set('summaryLabel1', '감지된 신호'); set('summaryValue1', '낯선 통화 + 송금 + 심박 상승');
       set('summaryLabel2', '함께 확인한 보호자'); set('summaryGuardian', `${g.name} (${g.rank})`);
     }
   }
@@ -416,6 +444,7 @@
       watchStatus.textContent = '통화 보류 · 송금 멈춤';
       watchSub.textContent = '보호자 연결 요청 중';
 
+      document.getElementById('xaiCard').open = false;
       xaiSteps.forEach((s) => s.classList.remove('is-done'));
       xaiPct.textContent = '15%';
       [

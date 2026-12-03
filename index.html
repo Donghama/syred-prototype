@@ -160,7 +160,6 @@
                 </div>
 
                 <h1 class="screen-h1">내 보호자</h1>
-                <p class="screen-sub">보이스피싱이 의심되면, 1~3순위 순서대로 바로 연결돼요</p>
 
                 <div class="card-group">
                   <div class="guardian-row">
@@ -199,7 +198,6 @@
                   <label class="toggle-row">
                     <div class="toggle-copy">
                       <div class="toggle-title">보호자와 자동 연결</div>
-                      <div class="toggle-desc">기본 · 통화를 보류하고 1순위부터 연결해요</div>
                     </div>
                     <input type="checkbox" class="ios-switch" checked />
                   </label>
@@ -207,7 +205,7 @@
                   <label class="toggle-row">
                     <div class="toggle-copy">
                       <div class="toggle-title">송금 잠시 멈추기 <span class="rec-tag">권장</span></div>
-                      <div class="toggle-desc">보호자와 연결될 때까지 송금을 유예해요</div>
+                      <div class="toggle-desc">연결될 때까지 송금 보류</div>
                     </div>
                     <input type="checkbox" class="ios-switch" checked />
                   </label>
@@ -215,13 +213,13 @@
                   <div class="toggle-row">
                     <div class="toggle-copy">
                       <div class="toggle-title">오감지 해제 코드</div>
-                      <div class="toggle-desc">정상 통화일 때 바로 복귀해요 (코드: 2486)</div>
+                      <div class="toggle-desc">코드 2486</div>
                     </div>
                     <span class="row-value">설정됨 ›</span>
                   </div>
                 </div>
 
-                <div class="section-caption">보류 중 상대방 안내 멘트 (오감지 배려)</div>
+                <div class="section-caption">보류 중 상대방 안내 멘트</div>
                 <div class="card-group">
                   <div class="ment-picker" id="mentPicker">
                     <button type="button" class="ment-chip is-selected" data-ment="잠시 통화 연결이 불안정합니다.">"잠시 통화 연결이 불안정합니다."</button>
@@ -270,7 +268,7 @@
                 <div class="bank-header">
                   <button class="back-icon-btn" data-goto="settings" aria-label="뒤로">‹</button>
                   <span class="bank-title">이체</span>
-                  <span class="bank-shield-pill">SyRED 3중 감지</span>
+                  <span class="bank-shield-pill">SyRED 보호 중</span>
                 </div>
 
                 <div class="recipient-card">
@@ -296,8 +294,8 @@
                 <div class="watch-inline-toast" id="watchInlineToast">
                   <div class="toast-ecg-icon">♥</div>
                   <div class="toast-copy">
-                    <div class="toast-title">평소와 다른 심박 변화 (118 BPM)</div>
-                    <div class="toast-sub">통화 + 송금 화면 + 생체신호 3조건 동시 감지</div>
+                    <div class="toast-title">평소보다 심박이 빨라요</div>
+                    <div class="toast-sub">통화 중 송금이라 한 번 더 살펴보고 있어요</div>
                   </div>
                 </div>
               </div>
@@ -327,24 +325,25 @@
                 </div>
 
                 <h2 class="detect-title">송금을 잠시 멈췄어요</h2>
-                <p class="detect-sub">
+                <div class="money-safe-chip"><span id="moneySafeText">3,200,000원은 아직 내 통장에 그대로 있어요</span></div>
+                <p class="detect-sub" id="detectSub">
                   위험 신호가 겹쳐 통화를 끊지 않고 보류했어요.<br/>
-                  <strong>1순위 보호자(엄마)</strong>와 연결 중이니 안심하세요.
+                  <strong>1순위 보호자(엄마)</strong>와 연결하고 있어요.
                 </p>
 
-                <!-- XAI Transparent Process Card -->
-                <div class="xai-card">
-                  <div class="xai-card-header">
-                    <span class="xai-badge">왜 멈췄나요? (실시간 처리 과정)</span>
+                <!-- XAI: 한 줄 요약 + 펼쳐보기 (설명은 필요할 때 꺼내 보게) -->
+                <details class="xai-card" id="xaiCard">
+                  <summary class="xai-card-header">
+                    <span class="xai-badge">왜 멈췄는지 자세히 보기</span>
                     <span class="xai-progress-pct" id="xaiPct">0%</span>
-                  </div>
+                  </summary>
 
                   <div class="xai-steps">
                     <div class="xai-step" id="xaiStep1">
                       <span class="xai-step-icon">1</span>
                       <div class="xai-step-text">
-                        <strong>3중 위험 신호 교차 감지</strong>
-                        <span id="xaiStep1Desc">통화 14분 · 워치 심박 118 BPM · 송금 화면 진입</span>
+                        <strong>위험 신호가 동시에 겹쳤어요</strong>
+                        <span id="xaiStep1Desc">낯선 번호와 14분 통화 · 평소보다 빠른 심박 · 송금 화면</span>
                       </div>
                     </div>
                     <div class="xai-step" id="xaiStep2">
@@ -362,14 +361,14 @@
                       </div>
                     </div>
                   </div>
-                </div>
+                </details>
 
-                <div class="detect-actions">
+                <div class="detect-actions" id="detectActions">
                   <button class="primary-btn" id="goGuardianBtn" type="button">
-                    보호자 연결 수락 보기 →
+                    보호자와 연결하기
                   </button>
-                  <button class="subtle-dark-btn" id="openUnlockFromHoldBtn" type="button">
-                    정상 통화예요 · 해제 코드로 바로 돌아가기 ›
+                  <button class="outline-dark-btn" id="openUnlockFromHoldBtn" type="button">
+                    정상 거래예요 · 해제하기
                   </button>
                 </div>
               </div>
@@ -499,13 +498,13 @@
                   </button>
                 </div>
 
+                <!-- 통화 종료와 송금 취소를 한 개의 X에 묶지 않고, 무엇이 일어나는지 글자로 분리 -->
                 <div class="call-bottom-actions">
-                  <button class="end-call-btn" id="endSafeBtn" type="button" aria-label="통화 종료 및 송금 취소">
-                    <span>✕</span>
+                  <button class="cancel-send-btn" id="endSafeBtn" type="button">
+                    <span id="endCallLabel">송금 취소하고 의심 통화 끊기</span>
                   </button>
-                  <div class="end-call-label" id="endCallLabel">엄마와 통화 종료 (송금 취소)</div>
-                  <button class="return-call-btn" id="openUnlockBtn" type="button">
-                    정상 통화예요 · 기존 통화 다시 받기 ›
+                  <button class="outline-dark-btn" id="openUnlockBtn" type="button">
+                    정상 거래예요 · 해제하고 송금 계속하기
                   </button>
                 </div>
               </div>
@@ -548,7 +547,7 @@
             <div class="modal-overlay" id="unlockModal" aria-hidden="true">
               <div class="modal-sheet">
                 <div class="modal-handle"></div>
-                <div class="modal-tag">오감지 해제 · User Agency</div>
+                <div class="modal-tag">보류 해제</div>
                 <h3 class="modal-title">기존 통화로 돌아갈까요?</h3>
                 <p class="modal-desc">
                   상대방에게는 <strong id="modalMentText">"잠시 통화 연결이 불안정합니다."</strong>라고 안내되어 있어요.<br/>
